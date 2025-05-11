@@ -252,11 +252,11 @@ class HSS:
 
 # Usage example:
 if __name__ == "__main__":
-    json_file = '/home/ugo/Documents/Python/HSS-Deneme_1/deneme.json'
+    json_file = r'C:\Users\ugurh\Documents\Python\HSS-Deneme_1\deneme.json'
     start = (29.00199, 40.23815)
     latitudes = [40.2390468, 40.2442063, 40.2320359, 40.2286612]
     longitudes = [29.0140343, 29.0021896, 28.9952374, 29.0128756]
 
     hss = HSS(json_file, start, latitudes, longitudes)
     hss.plan_route()
-    #hss.visualize_route()
+    hss.visualize_route()

@@ -1,0 +1,42 @@
+{
+    "sunucusaati": {
+    "gun": 19,
+    "saat": 15,
+    "dakika": 51,
+    "saniye": 43,
+    "milisaniye": 775
+    },
+
+    "hss_koordinat_bilgileri": [
+    {
+    "id": 0,
+    "hssEnlem": 40.23420,
+    "hssBoylam": 29.000041,
+    "hssYaricap": 100
+    },
+    {
+    "id": 1,
+    "hssEnlem": 40.2350,
+    "hssBoylam": 29.0050,
+    "hssYaricap": 100
+    },
+    {
+    "id": 2,
+    "hssEnlem": 40.2400,
+    "hssBoylam": 29.0100,
+    "hssYaricap": 100
+    },
+    {
+    "id": 3,
+    "hssEnlem": 40.23541,
+    "hssBoylam": 29.0120,
+    "hssYaricap": 100
+    },
+    {
+        "id": 4,
+        "hssEnlem": 40.237774,
+        "hssBoylam": 29.00832,
+        "hssYaricap": 100
+    }
+    ]
+}
