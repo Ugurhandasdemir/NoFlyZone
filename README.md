@@ -55,3 +55,9 @@ pip install numpy matplotlib shapely scipy
    - Rota ve engeller görselleştirilir.
    - Sonuç rotası `smooth_route.json` dosyasına kaydedilir.
 
+## Çıktı Örneği
+
+Aşağıda algoritmanın ürettiği örnek görselleri görebilirsiniz:
+
+![PRM ve Yumuşatılmış Rota 1](Figure_1.png)
+
