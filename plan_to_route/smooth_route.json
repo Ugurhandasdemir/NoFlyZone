@@ -1,0 +1,608 @@
+[
+  {
+    "Id": 1,
+    "Type": "Outbound",
+    "Latitude": 47.39984354459176,
+    "Longitude": 8.54410278517236
+  },
+  {
+    "Id": 2,
+    "Type": "Outbound",
+    "Latitude": 47.39855371187321,
+    "Longitude": 8.54391896530356
+  },
+  {
+    "Id": 3,
+    "Type": "Outbound",
+    "Latitude": 47.397352996921065,
+    "Longitude": 8.54369849324751
+  },
+  {
+    "Id": 4,
+    "Type": "Outbound",
+    "Latitude": 47.39623866943656,
+    "Longitude": 8.543442755964083
+  },
+  {
+    "Id": 5,
+    "Type": "Outbound",
+    "Latitude": 47.39520799912095,
+    "Longitude": 8.543153140413137
+  },
+  {
+    "Id": 6,
+    "Type": "Outbound",
+    "Latitude": 47.39425825567547,
+    "Longitude": 8.542831033554547
+  },
+  {
+    "Id": 7,
+    "Type": "Outbound",
+    "Latitude": 47.39338670880139,
+    "Longitude": 8.542477822348173
+  },
+  {
+    "Id": 8,
+    "Type": "Outbound",
+    "Latitude": 47.392590628199954,
+    "Longitude": 8.542094893753893
+  },
+  {
+    "Id": 9,
+    "Type": "Outbound",
+    "Latitude": 47.39186728357243,
+    "Longitude": 8.541683634731566
+  },
+  {
+    "Id": 10,
+    "Type": "Outbound",
+    "Latitude": 47.39121394462005,
+    "Longitude": 8.541245432241059
+  },
+  {
+    "Id": 11,
+    "Type": "Outbound",
+    "Latitude": 47.39062788104407,
+    "Longitude": 8.540781673242241
+  },
+  {
+    "Id": 12,
+    "Type": "Outbound",
+    "Latitude": 47.390106362545744,
+    "Longitude": 8.540293744694978
+  },
+  {
+    "Id": 13,
+    "Type": "Outbound",
+    "Latitude": 47.38964665882632,
+    "Longitude": 8.539783033559141
+  },
+  {
+    "Id": 14,
+    "Type": "Outbound",
+    "Latitude": 47.389246039587064,
+    "Longitude": 8.53925092679459
+  },
+  {
+    "Id": 15,
+    "Type": "Outbound",
+    "Latitude": 47.388901774529224,
+    "Longitude": 8.538698811361202
+  },
+  {
+    "Id": 16,
+    "Type": "Outbound",
+    "Latitude": 47.38861113335404,
+    "Longitude": 8.538128074218836
+  },
+  {
+    "Id": 17,
+    "Type": "Outbound",
+    "Latitude": 47.388371385762774,
+    "Longitude": 8.537540102327362
+  },
+  {
+    "Id": 18,
+    "Type": "Outbound",
+    "Latitude": 47.38817980145667,
+    "Longitude": 8.536936282646648
+  },
+  {
+    "Id": 19,
+    "Type": "Outbound",
+    "Latitude": 47.38803365013699,
+    "Longitude": 8.536318002136559
+  },
+  {
+    "Id": 20,
+    "Type": "Outbound",
+    "Latitude": 47.38793020150496,
+    "Longitude": 8.535686647756963
+  },
+  {
+    "Id": 21,
+    "Type": "Outbound",
+    "Latitude": 47.387866725261865,
+    "Longitude": 8.535043606467728
+  },
+  {
+    "Id": 22,
+    "Type": "Outbound",
+    "Latitude": 47.38784049110893,
+    "Longitude": 8.534390265228717
+  },
+  {
+    "Id": 23,
+    "Type": "Outbound",
+    "Latitude": 47.38784876874742,
+    "Longitude": 8.533728010999804
+  },
+  {
+    "Id": 24,
+    "Type": "Outbound",
+    "Latitude": 47.387888827878584,
+    "Longitude": 8.533058230740853
+  },
+  {
+    "Id": 25,
+    "Type": "Outbound",
+    "Latitude": 47.3879579382037,
+    "Longitude": 8.532382311411729
+  },
+  {
+    "Id": 26,
+    "Type": "Outbound",
+    "Latitude": 47.388053369423986,
+    "Longitude": 8.531701639972304
+  },
+  {
+    "Id": 27,
+    "Type": "Outbound",
+    "Latitude": 47.388172391240694,
+    "Longitude": 8.53101760338244
+  },
+  {
+    "Id": 28,
+    "Type": "Outbound",
+    "Latitude": 47.38831227335508,
+    "Longitude": 8.530331588602007
+  },
+  {
+    "Id": 29,
+    "Type": "Outbound",
+    "Latitude": 47.38847028546842,
+    "Longitude": 8.529644982590874
+  },
+  {
+    "Id": 30,
+    "Type": "Outbound",
+    "Latitude": 47.38864369728193,
+    "Longitude": 8.5289591723089
+  },
+  {
+    "Id": 31,
+    "Type": "Outbound",
+    "Latitude": 47.388829778496884,
+    "Longitude": 8.528275544715962
+  },
+  {
+    "Id": 32,
+    "Type": "Outbound",
+    "Latitude": 47.38902579881452,
+    "Longitude": 8.527595486771922
+  },
+  {
+    "Id": 33,
+    "Type": "Outbound",
+    "Latitude": 47.38922902793611,
+    "Longitude": 8.526920385436648
+  },
+  {
+    "Id": 34,
+    "Type": "Outbound",
+    "Latitude": 47.38943673556289,
+    "Longitude": 8.526251627670007
+  },
+  {
+    "Id": 35,
+    "Type": "Outbound",
+    "Latitude": 47.38964619139611,
+    "Longitude": 8.525590600431865
+  },
+  {
+    "Id": 36,
+    "Type": "Outbound",
+    "Latitude": 47.38985466513703,
+    "Longitude": 8.524938690682093
+  },
+  {
+    "Id": 37,
+    "Type": "Outbound",
+    "Latitude": 47.3900594264869,
+    "Longitude": 8.524297285380555
+  },
+  {
+    "Id": 38,
+    "Type": "Outbound",
+    "Latitude": 47.39025774514697,
+    "Longitude": 8.52366777148712
+  },
+  {
+    "Id": 39,
+    "Type": "Outbound",
+    "Latitude": 47.39044689081849,
+    "Longitude": 8.52305153596165
+  },
+  {
+    "Id": 40,
+    "Type": "Outbound",
+    "Latitude": 47.39062413320272,
+    "Longitude": 8.522449965764022
+  },
+  {
+    "Id": 41,
+    "Type": "Outbound",
+    "Latitude": 47.3907867420009,
+    "Longitude": 8.521864447854092
+  },
+  {
+    "Id": 42,
+    "Type": "Outbound",
+    "Latitude": 47.39093198691428,
+    "Longitude": 8.521296369191734
+  },
+  {
+    "Id": 43,
+    "Type": "Outbound",
+    "Latitude": 47.391057137644125,
+    "Longitude": 8.520747116736814
+  },
+  {
+    "Id": 44,
+    "Type": "Outbound",
+    "Latitude": 47.39115946389169,
+    "Longitude": 8.520218077449199
+  },
+  {
+    "Id": 45,
+    "Type": "Outbound",
+    "Latitude": 47.391236235358214,
+    "Longitude": 8.519710638288755
+  },
+  {
+    "Id": 46,
+    "Type": "Outbound",
+    "Latitude": 47.39128472174494,
+    "Longitude": 8.51922618621535
+  },
+  {
+    "Id": 47,
+    "Type": "Outbound",
+    "Latitude": 47.391302192753145,
+    "Longitude": 8.518766108188853
+  },
+  {
+    "Id": 48,
+    "Type": "Outbound",
+    "Latitude": 47.391285918084066,
+    "Longitude": 8.518331791169127
+  },
+  {
+    "Id": 49,
+    "Type": "Outbound",
+    "Latitude": 47.391233167438955,
+    "Longitude": 8.517924622116041
+  },
+  {
+    "Id": 50,
+    "Type": "Outbound",
+    "Latitude": 47.39114121051907,
+    "Longitude": 8.517545987989465
+  },
+  {
+    "Id": 51,
+    "Type": "Return",
+    "Latitude": 47.3901286587936,
+    "Longitude": 8.518535191087278
+  },
+  {
+    "Id": 52,
+    "Type": "Return",
+    "Latitude": 47.39147060431902,
+    "Longitude": 8.518031086074087
+  },
+  {
+    "Id": 53,
+    "Type": "Return",
+    "Latitude": 47.39273769669044,
+    "Longitude": 8.517608893692385
+  },
+  {
+    "Id": 54,
+    "Type": "Return",
+    "Latitude": 47.39393153330707,
+    "Longitude": 8.5172661272946
+  },
+  {
+    "Id": 55,
+    "Type": "Return",
+    "Latitude": 47.395053711568075,
+    "Longitude": 8.517000300233166
+  },
+  {
+    "Id": 56,
+    "Type": "Return",
+    "Latitude": 47.39610582887264,
+    "Longitude": 8.51680892586052
+  },
+  {
+    "Id": 57,
+    "Type": "Return",
+    "Latitude": 47.397089482620004,
+    "Longitude": 8.516689517529095
+  },
+  {
+    "Id": 58,
+    "Type": "Return",
+    "Latitude": 47.39800627020935,
+    "Longitude": 8.516639588591326
+  },
+  {
+    "Id": 59,
+    "Type": "Return",
+    "Latitude": 47.39885778903987,
+    "Longitude": 8.516656652399654
+  },
+  {
+    "Id": 60,
+    "Type": "Return",
+    "Latitude": 47.399645636510755,
+    "Longitude": 8.516738222306502
+  },
+  {
+    "Id": 61,
+    "Type": "Return",
+    "Latitude": 47.4003714100212,
+    "Longitude": 8.516881811664314
+  },
+  {
+    "Id": 62,
+    "Type": "Return",
+    "Latitude": 47.401036706970416,
+    "Longitude": 8.51708493382552
+  },
+  {
+    "Id": 63,
+    "Type": "Return",
+    "Latitude": 47.401643124757584,
+    "Longitude": 8.517345102142558
+  },
+  {
+    "Id": 64,
+    "Type": "Return",
+    "Latitude": 47.402192260781895,
+    "Longitude": 8.51765982996786
+  },
+  {
+    "Id": 65,
+    "Type": "Return",
+    "Latitude": 47.40268571244258,
+    "Longitude": 8.518026630653862
+  },
+  {
+    "Id": 66,
+    "Type": "Return",
+    "Latitude": 47.403125077138796,
+    "Longitude": 8.518443017552999
+  },
+  {
+    "Id": 67,
+    "Type": "Return",
+    "Latitude": 47.403511952269774,
+    "Longitude": 8.518906504017705
+  },
+  {
+    "Id": 68,
+    "Type": "Return",
+    "Latitude": 47.40384793523467,
+    "Longitude": 8.519414603400417
+  },
+  {
+    "Id": 69,
+    "Type": "Return",
+    "Latitude": 47.40413462343272,
+    "Longitude": 8.519964829053565
+  },
+  {
+    "Id": 70,
+    "Type": "Return",
+    "Latitude": 47.40437361426309,
+    "Longitude": 8.520554694329585
+  },
+  {
+    "Id": 71,
+    "Type": "Return",
+    "Latitude": 47.40456650512499,
+    "Longitude": 8.521181712580914
+  },
+  {
+    "Id": 72,
+    "Type": "Return",
+    "Latitude": 47.404714893417605,
+    "Longitude": 8.521843397159984
+  },
+  {
+    "Id": 73,
+    "Type": "Return",
+    "Latitude": 47.404820376540144,
+    "Longitude": 8.522537261419231
+  },
+  {
+    "Id": 74,
+    "Type": "Return",
+    "Latitude": 47.404884551891804,
+    "Longitude": 8.523260818711092
+  },
+  {
+    "Id": 75,
+    "Type": "Return",
+    "Latitude": 47.404909016871784,
+    "Longitude": 8.524011582387999
+  },
+  {
+    "Id": 76,
+    "Type": "Return",
+    "Latitude": 47.40489536887928,
+    "Longitude": 8.52478706580239
+  },
+  {
+    "Id": 77,
+    "Type": "Return",
+    "Latitude": 47.404845205313464,
+    "Longitude": 8.525584782306693
+  },
+  {
+    "Id": 78,
+    "Type": "Return",
+    "Latitude": 47.40476012357357,
+    "Longitude": 8.526402245253347
+  },
+  {
+    "Id": 79,
+    "Type": "Return",
+    "Latitude": 47.404641721058766,
+    "Longitude": 8.527236967994789
+  },
+  {
+    "Id": 80,
+    "Type": "Return",
+    "Latitude": 47.404491595168246,
+    "Longitude": 8.528086463883447
+  },
+  {
+    "Id": 81,
+    "Type": "Return",
+    "Latitude": 47.40431134330123,
+    "Longitude": 8.528948246271762
+  },
+  {
+    "Id": 82,
+    "Type": "Return",
+    "Latitude": 47.40410256285689,
+    "Longitude": 8.529819828512164
+  },
+  {
+    "Id": 83,
+    "Type": "Return",
+    "Latitude": 47.40386685123445,
+    "Longitude": 8.530698723957094
+  },
+  {
+    "Id": 84,
+    "Type": "Return",
+    "Latitude": 47.40360580583308,
+    "Longitude": 8.53158244595898
+  },
+  {
+    "Id": 85,
+    "Type": "Return",
+    "Latitude": 47.403321024051984,
+    "Longitude": 8.53246850787026
+  },
+  {
+    "Id": 86,
+    "Type": "Return",
+    "Latitude": 47.40301410329036,
+    "Longitude": 8.533354423043368
+  },
+  {
+    "Id": 87,
+    "Type": "Return",
+    "Latitude": 47.40268664094741,
+    "Longitude": 8.53423770483074
+  },
+  {
+    "Id": 88,
+    "Type": "Return",
+    "Latitude": 47.402340234422326,
+    "Longitude": 8.535115866584809
+  },
+  {
+    "Id": 89,
+    "Type": "Return",
+    "Latitude": 47.4019764811143,
+    "Longitude": 8.53598642165801
+  },
+  {
+    "Id": 90,
+    "Type": "Return",
+    "Latitude": 47.40159697842253,
+    "Longitude": 8.536846883402777
+  },
+  {
+    "Id": 91,
+    "Type": "Return",
+    "Latitude": 47.401203323746216,
+    "Longitude": 8.537694765171548
+  },
+  {
+    "Id": 92,
+    "Type": "Return",
+    "Latitude": 47.40079711448455,
+    "Longitude": 8.538527580316751
+  },
+  {
+    "Id": 93,
+    "Type": "Return",
+    "Latitude": 47.40037994803673,
+    "Longitude": 8.539342842190827
+  },
+  {
+    "Id": 94,
+    "Type": "Return",
+    "Latitude": 47.39995342180195,
+    "Longitude": 8.540138064146209
+  },
+  {
+    "Id": 95,
+    "Type": "Return",
+    "Latitude": 47.399519133179425,
+    "Longitude": 8.540910759535333
+  },
+  {
+    "Id": 96,
+    "Type": "Return",
+    "Latitude": 47.39907867956832,
+    "Longitude": 8.541658441710627
+  },
+  {
+    "Id": 97,
+    "Type": "Return",
+    "Latitude": 47.39863365836785,
+    "Longitude": 8.542378624024535
+  },
+  {
+    "Id": 98,
+    "Type": "Return",
+    "Latitude": 47.39818566697721,
+    "Longitude": 8.543068819829486
+  },
+  {
+    "Id": 99,
+    "Type": "Return",
+    "Latitude": 47.39773630279559,
+    "Longitude": 8.543726542477916
+  },
+  {
+    "Id": 100,
+    "Type": "Return",
+    "Latitude": 47.3972871632222,
+    "Longitude": 8.544349305322262
+  },
+  {
+    "Id": 101,
+    "Type": "Jump",
+    "Latitude": 47.397750599999995,
+    "Longitude": 8.5456071
+  }
+]
