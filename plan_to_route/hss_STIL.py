@@ -24,8 +24,8 @@ class HSS:
         self.latitudes, self.longitudes = self.load_coordinates() #yüksel Uçurmadan önce elle gir
         self.waypoints = list(zip(self.longitudes, self.latitudes))
         self.route_polygon = Polygon(self.waypoints)
-        self.buffer_size = 0.0001  # 0.0010'dan 0.0003'e düşürüldü
-        self.edge_buffer_size = 0.0001  # 0.0010'dan 0.0003'e düşürüldü                                 
+        self.buffer_size = 0.0002  # 0.0010'dan 0.0003'e düşürüldü
+        self.edge_buffer_size = 0.0002  # 0.0010'dan 0.0003'e düşürüldü                                 
         self.original_obstacles = self.load_hss_coordinates() #yüksel Uçurmadan önce elle gir
         self.obstacles = [Point(ob["center"]).buffer(ob["radius"] + self.buffer_size) 
                          for ob in self.original_obstacles]
@@ -40,8 +40,8 @@ class HSS:
         self.goal = None
         
         # Waypoint sayısı ayarları
-        self.outbound_waypoint_count = 50  # Gidiş için waypoint sayısı (50'den 25'e düşürüldü)
-        self.return_waypoint_count = 50   # Dönüş için waypoint sayısı (50'den 25'e düşürüldü)
+        self.outbound_waypoint_count = 25  # Gidiş için waypoint sayısı (50'den 25'e düşürüldü)
+        self.return_waypoint_count = 25   # Dönüş için waypoint sayısı (50'den 25'e düşürüldü)
 
     def load_coordinates(self): #yüksel değişken olarak atayacak sonrası sil
         # 30_kasim.plan'dan polygon koordinatları - format: [lat, lon]
