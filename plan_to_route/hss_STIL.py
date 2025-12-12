@@ -38,7 +38,11 @@ class HSS:
         self.goal_route = None
         self.return_route_start = None
         self.goal = None
-        
+
+        # NEW: PRM noktalarını görselleştirmek için sakla
+        self.prm_points_outbound = []
+        self.prm_points_return = None
+
         # Waypoint sayısı ayarları
         self.outbound_waypoint_count = 25  # Gidiş için waypoint sayısı (50'den 25'e düşürüldü)
         self.return_waypoint_count = 25   # Dönüş için waypoint sayısı (50'den 25'e düşürüldü)
@@ -226,10 +230,11 @@ class HSS:
     def plan_route(self):
         points = self.generate_random_points(300)
         points.append(self.start)
+        self.prm_points_outbound = points[:]  # NEW: outbound PRM node listesi
         self.prm = self.create_prm(points)
 
         self.goal = self.generate_random_goal(self.start, self.obstacles, self.route_polygon, self.prm)
-        self.goal_route = self.a_star_rpm(self.start, self.goal, self.prm)    
+        self.goal_route = self.a_star_rpm(self.start, self.goal, self.prm)
 
         if self.goal_route:
             self.smooth_flight_outbound_route = self.smooth_flight_path(self.goal_route)
@@ -241,6 +246,7 @@ class HSS:
             points = self.generate_random_points(300)
             points.append(self.start)
             points.append(self.goal)
+            self.prm_points_return = points[:]  # NEW: return PRM node listesi
             self.prm = self.create_prm(points)
             
             self.return_route_start = self.a_star_rpm(self.goal, self.start, self.prm)
@@ -472,6 +478,26 @@ class HSS:
                 ax.scatter(waypoint_x, waypoint_y, color='cyan', s=40, marker='s', alpha=0.9, 
                         label=f'Dönüş Waypoints ({len(waypoint_x)})')
 
+            # NEW: PRM noktalarını çiz (gidiş/dönüş)
+            if getattr(self, "prm_points_outbound", None):
+                prm_x, prm_y = zip(*self.prm_points_outbound)
+                ax.scatter(prm_x, prm_y, s=8, color="gray", alpha=0.35, label="PRM Nodes (Outbound)")
+            if getattr(self, "prm_points_return", None):
+                prm_x2, prm_y2 = zip(*self.prm_points_return)
+                ax.scatter(prm_x2, prm_y2, s=8, color="black", alpha=0.20, label="PRM Nodes (Return)")
+
+            # NEW: A* ham path (gidiş) çiz
+            if getattr(self, "goal_route", None):
+                gr = np.array(self.goal_route)
+                ax.plot(gr[:, 0], gr[:, 1], color="magenta", linewidth=2.5, alpha=0.9, marker="o",
+                        markersize=4, label=f"A* Path (Outbound) ({len(self.goal_route)} nodes)")
+
+            # NEW: A* ham path (dönüş) çiz
+            if getattr(self, "return_route_start", None):
+                rr = np.array(self.return_route_start)
+                ax.plot(rr[:, 0], rr[:, 1], color="deepskyblue", linewidth=2.5, alpha=0.9, marker="s",
+                        markersize=4, label=f"A* Path (Return) ({len(self.return_route_start)} nodes)")
+
             # Grafik ayarları
             ax.set_xlim(min(self.longitudes) - 0.001, max(self.longitudes) + 0.001)
             ax.set_ylim(min(self.latitudes) - 0.001, max(self.latitudes) + 0.001)
@@ -505,21 +531,21 @@ class HSS:
 async def main():
     #json_file = '/home/ugo/Documents/Python/NoFlyZone-UAV-Routing-main/updated_deneme.json'
     
-    print("🚁 100 Waypoint Fixed Wing UAV Mission Planner")
+    print("100 Waypoint Fixed Wing UAV Mission Planner")
     print("=" * 60)
     
     # HSS sınıfını başlat
     hss = HSS()
     
     # Rota planla
-    print("🗺️  Route planning başlatılıyor...")
+    print("Route planning başlatılıyor...")
     hss.plan_route()
     
     # Görselleştirme göster
-    print("📊 Route görselleştirme...")
+    print("Route görselleştirme...")
     hss.visualize_route()
     
-    print("🔄 100 waypoint mission otomatik yükleniyor...")
+    print("100 waypoint mission otomatik yükleniyor...")
     print("=" * 60)
     #success = await hss.execute_mission_async(altitude=100)
     
