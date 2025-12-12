@@ -1,0 +1,98 @@
+{
+    "fileType": "Plan",
+    "geoFence": {
+        "circles": [
+            {
+                "circle": {
+                    "center": [
+                        39.90670385330196,
+                        41.23672551662699
+                    ],
+                    "radius": 57.50072897061456
+                },
+                "inclusion": true,
+                "version": 1
+            },
+            {
+                "circle": {
+                    "center": [
+                        39.90677256804243,
+                        41.23881568179772
+                    ],
+                    "radius": 59.54144015316878
+                },
+                "inclusion": true,
+                "version": 1
+            },
+            {
+                "circle": {
+                    "center": [
+                        39.90419953533366,
+                        41.239542263019075
+                    ],
+                    "radius": 89.27156750711586
+                },
+                "inclusion": true,
+                "version": 1
+            },
+            {
+                "circle": {
+                    "center": [
+                        39.905221781109724,
+                        41.236810836709225
+                    ],
+                    "radius": 41.11461859965696
+                },
+                "inclusion": true,
+                "version": 1
+            }
+        ],
+        "polygons": [
+            {
+                "inclusion": true,
+                "polygon": [
+                    [
+                        39.90743446211029,
+                        41.235577680920414
+                    ],
+                    [
+                        39.908519297055314,
+                        41.239517912684846
+                    ],
+                    [
+                        39.903812693627394,
+                        41.239963568353005
+                    ],
+                    [
+                        39.90383770025458,
+                        41.23558501442406
+                    ]
+                ],
+                "version": 1
+            }
+        ],
+        "version": 2
+    },
+    "groundStation": "QGroundControl",
+    "mission": {
+        "cruiseSpeed": 15,
+        "firmwareType": 3,
+        "globalPlanAltitudeMode": 1,
+        "hoverSpeed": 5,
+        "items": [
+        ],
+        "plannedHomePosition": [
+            null,
+            null,
+            null
+        ],
+        "vehicleType": 2,
+        "version": 2
+    },
+    "rallyPoints": {
+        "points": [
+        ],
+        "version": 2
+    },
+    "version": 1
+}

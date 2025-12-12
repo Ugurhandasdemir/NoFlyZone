@@ -60,8 +60,8 @@ def convert_json(plan_file, output_file):
         return converted_data
     
 if __name__ == "__main__": 
-    plan_file = "/home/ugo/Documents/Python/NoFlyZone-UAV-Routing-main/qgorundplan.plan"
-    output_file = "/home/ugo/Documents/Python/NoFlyZone-UAV-Routing-main/updated_deneme.json"
+    plan_file = "/home/ugo/Desktop/30_kasim.plan"
+    output_file = "/home/ugo/Desktop/30_kasim.json"
     
     try:
         converted_data = convert_json(plan_file, output_file)

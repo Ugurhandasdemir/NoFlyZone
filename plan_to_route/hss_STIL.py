@@ -16,15 +16,16 @@ class HSS:
         print(" Simülasyondan başlangıç konumu alınıyor...")
         # MAVSDK işlemleri için Dronemavsdkb kullan
 
-        self.start = (8.5456071, 47.397750599999995) #yüksel Uçurmadan önce elle gir
+        # Format: (longitude, latitude) - 30_kasim.plan'dan polygon[0] noktası
+        self.start = (41.235577680920414, 39.90743446211029) #yüksel Uçurmadan önce elle gir
         print(f" Simülasyondan alınan UAV konumu: {self.start}")
         
         # JSON dosyasından latitudes ve longitudes'ı çek
         self.latitudes, self.longitudes = self.load_coordinates() #yüksel Uçurmadan önce elle gir
         self.waypoints = list(zip(self.longitudes, self.latitudes))
         self.route_polygon = Polygon(self.waypoints)
-        self.buffer_size = 0.0010
-        self.edge_buffer_size = 0.0010                                 
+        self.buffer_size = 0.0001  # 0.0010'dan 0.0003'e düşürüldü
+        self.edge_buffer_size = 0.0001  # 0.0010'dan 0.0003'e düşürüldü                                 
         self.original_obstacles = self.load_hss_coordinates() #yüksel Uçurmadan önce elle gir
         self.obstacles = [Point(ob["center"]).buffer(ob["radius"] + self.buffer_size) 
                          for ob in self.original_obstacles]
@@ -37,64 +38,59 @@ class HSS:
         self.goal_route = None
         self.return_route_start = None
         self.goal = None
+        
+        # Waypoint sayısı ayarları
+        self.outbound_waypoint_count = 50  # Gidiş için waypoint sayısı (50'den 25'e düşürüldü)
+        self.return_waypoint_count = 50   # Dönüş için waypoint sayısı (50'den 25'e düşürüldü)
 
     def load_coordinates(self): #yüksel değişken olarak atayacak sonrası sil
+        # 30_kasim.plan'dan polygon koordinatları - format: [lat, lon]
         latitudes = [
-            47.41894173269605,
-            47.41259076540635,
-            47.3780961975538,
-            47.3807849983195
+            39.90743446211029,
+            39.908519297055314,
+            39.903812693627394,
+            39.90383770025458
         ]
-        longitudes= [
-            8.514541204281414,
-            8.56081165619517,
-            8.563970170003444,
-            8.509487341921528
+        longitudes = [
+            41.235577680920414,
+            41.239517912684846,
+            41.239963568353005,
+            41.23558501442406
         ]   
         return latitudes, longitudes
 
     def load_hss_coordinates(self): #yüksel değişken olarak atayacak sonrası sil
+        # 30_kasim.plan'dan circle koordinatları - format: center = [lat, lon]
         hss_points = [
             {
                 "id": 0,
-                "hssEnlem": 47.392862599911666,
-                "hssBoylam": 8.534395339584949,
-                "hssYaricap": 471.4260314808919
+                "hssEnlem": 39.90670385330196,
+                "hssBoylam": 41.23672551662699,
+                "hssYaricap": 57.50072897061456
             },
             {
                 "id": 1,
-                "hssEnlem": 47.40996601763724,
-                "hssBoylam": 8.525551242232666,
-                "hssYaricap": 336.6054405308757
+                "hssEnlem": 39.90677256804243,
+                "hssBoylam": 41.23881568179772,
+                "hssYaricap": 59.54144015316878
             },
             {
                 "id": 2,
-                "hssEnlem": 47.382231250046374,
-                "hssBoylam": 8.556956812451602,
-                "hssYaricap": 833.6832335331173
+                "hssEnlem": 39.90419953533366,
+                "hssBoylam": 41.239542263019075,
+                "hssYaricap": 89.27156750711586
             },
             {
                 "id": 3,
-                "hssEnlem": 47.40703439740456,
-                "hssBoylam": 8.552083534313738,
-                "hssYaricap": 537.4927502887596
-            },
-            {
-                "id": 4,
-                "hssEnlem": 47.399826804297604,
-                "hssBoylam": 8.521399931208663,
-                "hssYaricap": 293.26449038787956
-            },
-            {
-                "id": 5,
-                "hssEnlem": 47.385551605042686,
-                "hssBoylam": 8.522192089554977,
-                "hssYaricap": 132.13353614871824
+                "hssEnlem": 39.905221781109724,
+                "hssBoylam": 41.236810836709225,
+                "hssYaricap": 41.11461859965696
             }
         ]
         original_obstacles = []
         for point in hss_points:
             obstacle = {
+                # Format: (longitude, latitude)
                 "center": (point['hssBoylam'], point['hssEnlem']),
                 "radius": point['hssYaricap'] / 111325,
             }
@@ -259,17 +255,17 @@ class HSS:
             print("Gidiş rotası bulunamadı. Yeniden rota oluşturuluyor...")
             os.execv(sys.executable, ['python'] + sys.argv)
 
-        # Save routes - 100 waypoint sistemi
+        # Save routes - waypoint sistemi
         route_points = []
         
-        # Outbound route - 50 waypoint
+        # Outbound route
         if self.smooth_flight_outbound_route is not None:
             total_points = len(self.smooth_flight_outbound_route)
-            step_size = max(1, total_points // 50)
+            step_size = max(1, total_points // self.outbound_waypoint_count)
             
             waypoint_count = 0
             for i in range(0, total_points, step_size):
-                if waypoint_count >= 50:
+                if waypoint_count >= self.outbound_waypoint_count:
                     break
                 if i < total_points:
                     point = self.smooth_flight_outbound_route[i]
@@ -281,14 +277,14 @@ class HSS:
                     })
                     waypoint_count += 1
         
-        # Return route - 50 waypoint
+        # Return route
         if self.smooth_flight_return_route is not None:
             total_points = len(self.smooth_flight_return_route)
-            step_size = max(1, total_points // 50)
+            step_size = max(1, total_points // self.return_waypoint_count)
             
             waypoint_count = 0
             for i in range(0, total_points, step_size):
-                if waypoint_count >= 50:
+                if waypoint_count >= self.return_waypoint_count:
                     break
                 if i < total_points:
                     point = self.smooth_flight_return_route[i]
@@ -313,12 +309,12 @@ class HSS:
         self.save_route_to_json(route_points, json_path)
         
         # QGC WPL 110 formatında kaydet
-        waypoint_path = '/home/ugo/Documents/Python/NoFlyZone/NoFlyZone-UAV-Routing-main (3rd copy)/mission.waypoints'
+        waypoint_path = '/home/ugo/Documents/Python/NoFlyZone/mission.waypoints'
         self.save_route_to_waypoint(route_points, waypoint_path)
         
         print(f" Route Planning Tamamlandı:")
-        print(f"   • Outbound Waypoints: 50")
-        print(f"   • Return Waypoints: 50") 
+        print(f"   • Outbound Waypoints: {self.outbound_waypoint_count}")
+        print(f"   • Return Waypoints: {self.return_waypoint_count}") 
         print(f"   • Landing: 1")
         print(f"   • JSON'a kaydedilen: {len(route_points)} waypoint")
         print(f"   • QGC WPL 110'a kaydedilen: {len(route_points) + 2} waypoint (Home + Takeoff + Route)")
@@ -382,7 +378,7 @@ class HSS:
         print(f"    🔄 Son komut: DO_JUMP - Waypoint #{jump_target_index}'e sonsuz döngü")
 
     def visualize_route(self):
-        """Route görselleştirme - 100 waypoint sistemi"""
+        """Route görselleştirme - waypoint sistemi"""
         print(" Route görselleştirme başlatılıyor...")
         
         try:
@@ -423,13 +419,13 @@ class HSS:
                 smooth_x, smooth_y = self.smooth_flight_outbound_route.T
                 ax.plot(smooth_x, smooth_y, color='purple', linewidth=4, label='Smooth Gidiş Rotası', alpha=0.9)
                 
-                # 50 waypoint'leri göster
+                # Waypoint'leri göster - dinamik sayı
                 total_points = len(self.smooth_flight_outbound_route)
-                step_size = max(1, total_points // 50)
+                step_size = max(1, total_points // self.outbound_waypoint_count)
                 waypoint_x = []
                 waypoint_y = []
                 for i in range(0, total_points, step_size):
-                    if i < total_points and len(waypoint_x) < 50:
+                    if i < total_points and len(waypoint_x) < self.outbound_waypoint_count:
                         waypoint_x.append(self.smooth_flight_outbound_route[i][0])
                         waypoint_y.append(self.smooth_flight_outbound_route[i][1])
                 ax.scatter(waypoint_x, waypoint_y, color='purple', s=40, marker='o', alpha=0.9, 
@@ -439,13 +435,13 @@ class HSS:
                 smooth_x, smooth_y = self.smooth_flight_return_route.T
                 ax.plot(smooth_x, smooth_y, color='cyan', linewidth=4, label='Smooth Dönüş Rotası', alpha=0.9)
                 
-                # 50 waypoint'leri göster
+                # Waypoint'leri göster - dinamik sayı
                 total_points = len(self.smooth_flight_return_route)
-                step_size = max(1, total_points // 50)
+                step_size = max(1, total_points // self.return_waypoint_count)
                 waypoint_x = []
                 waypoint_y = []
                 for i in range(0, total_points, step_size):
-                    if i < total_points and len(waypoint_x) < 50:
+                    if i < total_points and len(waypoint_x) < self.return_waypoint_count:
                         waypoint_x.append(self.smooth_flight_return_route[i][0])
                         waypoint_y.append(self.smooth_flight_return_route[i][1])
                 ax.scatter(waypoint_x, waypoint_y, color='cyan', s=40, marker='s', alpha=0.9, 
@@ -470,7 +466,7 @@ class HSS:
             ax.legend(bbox_to_anchor=(1.05, 1), loc='upper left', fontsize=10)
             plt.tight_layout()
             
-            # Bilgi yazdır
+            # Bilgi yazdır - dinamik sayılar
             outbound_count = len(self.smooth_flight_outbound_route) if self.smooth_flight_outbound_route is not None else 0
             return_count = len(self.smooth_flight_return_route) if self.smooth_flight_return_route is not None else 0
             
@@ -479,7 +475,7 @@ class HSS:
             print(f"   • Buffer: {self.buffer_size*111325:.1f} metre")
             print(f"   • Outbound Route Points: {outbound_count}")
             print(f"   • Return Route Points: {return_count}")
-            print(f"   • Mission Waypoints: 102 (Takeoff + 50 + 50 + Landing)")
+            print(f"   • Mission Waypoints: {self.outbound_waypoint_count + self.return_waypoint_count + 2} (Takeoff + {self.outbound_waypoint_count} + {self.return_waypoint_count} + Landing)")
             
             plt.show()
             
