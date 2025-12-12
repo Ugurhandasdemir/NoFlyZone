@@ -1,7 +1,6 @@
 import matplotlib.pyplot as plt
 from shapely.geometry import Point, Polygon, LineString
 import numpy as np
-from scipy.interpolate import splprep, splev
 import os
 import sys
 import json
@@ -10,6 +9,13 @@ import time
 import asyncio
 from mavsdk import System
 
+# NEW: geomdl (NURBS-Python) optional
+try:
+    from geomdl import BSpline, knotvector
+    _GEOMDL_AVAILABLE = True
+except Exception:
+    _GEOMDL_AVAILABLE = False
+
 class HSS:
     def __init__(self):
         
@@ -17,7 +23,7 @@ class HSS:
         # MAVSDK işlemleri için Dronemavsdkb kullan
 
         # Format: (longitude, latitude) - 30_kasim.plan'dan polygon[0] noktası
-        self.start = (41.237940, 39.907628) #yüksel Uçurmadan önce elle gir
+        self.start = (41.237865, 39.905759) #yüksel Uçurmadan önce elle gir
         print(f" Simülasyondan alınan UAV konumu: {self.start}")
         
         # JSON dosyasından latitudes ve longitudes'ı çek
@@ -174,12 +180,79 @@ class HSS:
         return None
 
     @staticmethod
+    def _dedup_consecutive(points):
+        pts = [tuple(points[0])]
+        for p in points[1:]:
+            t = tuple(p)
+            if t != pts[-1]:
+                pts.append(t)
+        return pts
+
+    @staticmethod
+    def smooth_flight_path_geomdl(path, samples=500, degree=3):
+        """
+        geomdl ile clamped uniform B-Spline üretir.
+        Not: Bu bir "approximation"dır (kontrol noktalarından geçmek zorunda değil),
+        ancak clamped knot vector sayesinde ilk/son noktaya oturur.
+        """
+        pts = [tuple(p) for p in path]
+        if len(pts) == 0:
+            return np.zeros((0, 2), dtype=float)
+        if len(pts) == 1:
+            p = np.array(pts[0], dtype=float)
+            return np.vstack([p, p])
+
+        pts = HSS._dedup_consecutive(pts)
+        if len(pts) == 1:
+            p = np.array(pts[0], dtype=float)
+            return np.vstack([p, p])
+
+        deg = int(min(max(1, degree), len(pts) - 1))
+        curve = BSpline.Curve()
+        curve.degree = deg
+        curve.ctrlpts = [[float(x), float(y)] for x, y in pts]
+        curve.knotvector = knotvector.generate(deg, len(pts))  # clamped uniform
+        curve.sample_size = int(max(2, samples))
+        return np.array(curve.evalpts, dtype=float)
+
+    @staticmethod
+    def smooth_flight_path_chaikin(path, refinements=4):
+        """
+        SciPy/geomdl yoksa da "yumuşak" polyline üretmek için Chaikin corner-cutting.
+        """
+        pts = [tuple(p) for p in path]
+        if len(pts) == 0:
+            return np.zeros((0, 2), dtype=float)
+        if len(pts) == 1:
+            p = np.array(pts[0], dtype=float)
+            return np.vstack([p, p])
+
+        pts = HSS._dedup_consecutive(pts)
+        if len(pts) == 1:
+            p = np.array(pts[0], dtype=float)
+            return np.vstack([p, p])
+
+        arr = np.array(pts, dtype=float)
+        for _ in range(int(max(0, refinements))):
+            new_pts = [arr[0]]
+            for i in range(len(arr) - 1):
+                p0 = arr[i]
+                p1 = arr[i + 1]
+                q = 0.75 * p0 + 0.25 * p1
+                r = 0.25 * p0 + 0.75 * p1
+                new_pts.extend([q, r])
+            new_pts.append(arr[-1])
+            arr = np.array(new_pts, dtype=float)
+        return arr
+
+    @staticmethod
     def smooth_flight_path(path, smoothing_factor=50):
-        path = np.array(path).T
-        tck, _ = splprep(path, s=smoothing_factor)
-        smooth_u = np.linspace(0, 1, 500)
-        smooth_flight_path = splev(smooth_u, tck)
-        return np.array(smooth_flight_path).T
+        # CHANGED: SciPy tamamen kaldırıldı. geomdl varsa geomdl, yoksa Chaikin.
+        if _GEOMDL_AVAILABLE:
+            return HSS.smooth_flight_path_geomdl(path, samples=500, degree=3)
+
+        # SciPy yok => NumPy Chaikin fallback
+        return HSS.smooth_flight_path_chaikin(path, refinements=4)
 
     def smooth_flight_path_with_obstacles(self, route):
         line = LineString(route)
@@ -487,16 +560,16 @@ class HSS:
                 ax.scatter(prm_x2, prm_y2, s=8, color="black", alpha=0.20, label="PRM Nodes (Return)")
 
             # NEW: A* ham path (gidiş) çiz
-            if getattr(self, "goal_route", None):
-                gr = np.array(self.goal_route)
-                ax.plot(gr[:, 0], gr[:, 1], color="magenta", linewidth=2.5, alpha=0.9, marker="o",
-                        markersize=4, label=f"A* Path (Outbound) ({len(self.goal_route)} nodes)")
+            # if getattr(self, "goal_route", None):
+            #     gr = np.array(self.goal_route)
+            #     ax.plot(gr[:, 0], gr[:, 1], color="magenta", linewidth=2.5, alpha=0.9, marker="o",
+            #             markersize=4, label=f"A* Path (Outbound) ({len(self.goal_route)} nodes)")
 
             # NEW: A* ham path (dönüş) çiz
-            if getattr(self, "return_route_start", None):
-                rr = np.array(self.return_route_start)
-                ax.plot(rr[:, 0], rr[:, 1], color="deepskyblue", linewidth=2.5, alpha=0.9, marker="s",
-                        markersize=4, label=f"A* Path (Return) ({len(self.return_route_start)} nodes)")
+            # if getattr(self, "return_route_start", None):
+            #     rr = np.array(self.return_route_start)
+            #     ax.plot(rr[:, 0], rr[:, 1], color="deepskyblue", linewidth=2.5, alpha=0.9, marker="s",
+            #             markersize=4, label=f"A* Path (Return) ({len(self.return_route_start)} nodes)")
 
             # Grafik ayarları
             ax.set_xlim(min(self.longitudes) - 0.001, max(self.longitudes) + 0.001)
