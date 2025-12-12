@@ -17,14 +17,14 @@ class HSS:
         # MAVSDK işlemleri için Dronemavsdkb kullan
 
         # Format: (longitude, latitude) - 30_kasim.plan'dan polygon[0] noktası
-        self.start = (41.235577680920414, 39.90743446211029) #yüksel Uçurmadan önce elle gir
+        self.start = (41.237940, 39.907628) #yüksel Uçurmadan önce elle gir
         print(f" Simülasyondan alınan UAV konumu: {self.start}")
         
         # JSON dosyasından latitudes ve longitudes'ı çek
         self.latitudes, self.longitudes = self.load_coordinates() #yüksel Uçurmadan önce elle gir
         self.waypoints = list(zip(self.longitudes, self.latitudes))
         self.route_polygon = Polygon(self.waypoints)
-        self.buffer_size = 0.0002  # 0.0010'dan 0.0003'e düşürüldü
+        self.buffer_size = 0.0001  # 0.0010'dan 0.0003'e düşürüldü
         self.edge_buffer_size = 0.0002  # 0.0010'dan 0.0003'e düşürüldü                                 
         self.original_obstacles = self.load_hss_coordinates() #yüksel Uçurmadan önce elle gir
         self.obstacles = [Point(ob["center"]).buffer(ob["radius"] + self.buffer_size) 
@@ -389,13 +389,13 @@ class HSS:
                 center = ob["center"]
                 radius = ob["radius"]
                 original_circle = plt.Circle(center, radius, color='red', alpha=0.8, 
-                                           label='Orijinal HSS Alanları (QGC)' if idx == 0 else "")
+                                        label='Orijinal HSS Alanları (QGC)' if idx == 0 else "")
                 ax.add_artist(original_circle)
                 
                 # Buffer eklenmiş halini de göster (turuncu)
                 buffered_radius = radius + self.buffer_size
                 buffered_circle = plt.Circle(center, buffered_radius, color='orange', alpha=0.5, 
-                                           label='Buffer Eklenmiş HSS (Planning)' if idx == 0 else "")
+                                        label='Buffer Eklenmiş HSS (Planning)' if idx == 0 else "")
                 ax.add_artist(buffered_circle)
                 
                 # Merkez noktasını işaretle
@@ -403,16 +403,41 @@ class HSS:
                 
                 # Radius bilgilerini göster
                 ax.text(center[0], center[1] + radius + 0.0002, 
-                       f'HSS-{idx+1}\nR:{radius*111325:.0f}m\nB:{buffered_radius*111325:.0f}m', 
-                       ha='center', va='bottom', fontsize=8, 
-                       bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.8))
+                    f'HSS-{idx+1}\nR:{radius*111325:.0f}m\nB:{buffered_radius*111325:.0f}m', 
+                    ha='center', va='bottom', fontsize=8, 
+                    bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.8))
+            
+            # KENAR SINIRLARI - Orijinal çizgi
+            plt.plot(self.longitudes, self.latitudes, marker='o', linestyle='-', color='b', 
+                    linewidth=3, markersize=10, label='Sınır Çizgisi (Orijinal)')
+            plt.scatter(self.longitudes, self.latitudes, color='red', s=120, marker='^', 
+                    edgecolors='darkred', linewidth=2, label='Sınır Noktaları')
+            plt.plot([self.longitudes[-1], self.longitudes[0]], [self.latitudes[-1], self.latitudes[0]], 
+                    linestyle='-', color='b', linewidth=3)
+            
+            # KENAR BUFFER ZONE'LARI - Her kenarın etrafı
+            for i, buffer_zone in enumerate(self.waypoint_buffers):
+                # Buffer zone'u polygon olarak çiz
+                x, y = buffer_zone.exterior.xy
+                ax.fill(x, y, color='yellow', alpha=0.3, edgecolor='orange', linewidth=2,
+                    label='Kenar Buffer Zone' if i == 0 else "")
                 
+                # Buffer genişliğini göster
+                pt1 = self.waypoints[i]
+                pt2 = self.waypoints[(i + 1) % len(self.waypoints)]
+                mid_x = (pt1[0] + pt2[0]) / 2
+                mid_y = (pt1[1] + pt2[1]) / 2
+                buffer_meters = self.edge_buffer_size * 111325
+                ax.text(mid_x, mid_y, f'Buffer: {buffer_meters:.0f}m', 
+                    ha='center', va='center', fontsize=9, color='darkorange',
+                    bbox=dict(boxstyle="round,pad=0.3", facecolor="lightyellow", alpha=0.9))
+
             # Başlangıç ve hedef noktaları
             ax.scatter(*self.start, color='blue', label="Başlangıç (UAV)", s=200, marker='o', 
-                      edgecolors='darkblue', linewidth=3)
+                    edgecolors='darkblue', linewidth=3)
             if hasattr(self, 'goal') and self.goal:
                 ax.scatter(*self.goal, color='green', label="Hedef Nokta", s=200, marker='s', 
-                          edgecolors='darkgreen', linewidth=3)
+                        edgecolors='darkgreen', linewidth=3)
 
             # Smooth rotaları çiz
             if self.smooth_flight_outbound_route is not None:
@@ -429,7 +454,7 @@ class HSS:
                         waypoint_x.append(self.smooth_flight_outbound_route[i][0])
                         waypoint_y.append(self.smooth_flight_outbound_route[i][1])
                 ax.scatter(waypoint_x, waypoint_y, color='purple', s=40, marker='o', alpha=0.9, 
-                          label=f'Gidiş Waypoints ({len(waypoint_x)})')
+                        label=f'Gidiş Waypoints ({len(waypoint_x)})')
 
             if self.smooth_flight_return_route is not None:
                 smooth_x, smooth_y = self.smooth_flight_return_route.T
@@ -445,21 +470,13 @@ class HSS:
                         waypoint_x.append(self.smooth_flight_return_route[i][0])
                         waypoint_y.append(self.smooth_flight_return_route[i][1])
                 ax.scatter(waypoint_x, waypoint_y, color='cyan', s=40, marker='s', alpha=0.9, 
-                          label=f'Dönüş Waypoints ({len(waypoint_x)})')
-            
-            # Sınır çizgilerini çiz
-            plt.plot(self.longitudes, self.latitudes, marker='o', linestyle='-', color='b', 
-                    linewidth=3, markersize=10, label='Sınır Çizgisi')
-            plt.scatter(self.longitudes, self.latitudes, color='red', s=120, marker='^', 
-                       edgecolors='darkred', linewidth=2, label='Sınır Noktaları')
-            plt.plot([self.longitudes[-1], self.longitudes[0]], [self.latitudes[-1], self.latitudes[0]], 
-                    linestyle='-', color='b', linewidth=3)
+                        label=f'Dönüş Waypoints ({len(waypoint_x)})')
 
             # Grafik ayarları
             ax.set_xlim(min(self.longitudes) - 0.001, max(self.longitudes) + 0.001)
             ax.set_ylim(min(self.latitudes) - 0.001, max(self.latitudes) + 0.001)
             ax.set_aspect('equal', adjustable='box')
-            ax.set_title("Fixed Wing UAV - Route Planning (100 Waypoint System)", fontsize=16, fontweight='bold')
+            ax.set_title("Fixed Wing UAV - Route Planning with Buffer Zones", fontsize=16, fontweight='bold')
             ax.set_xlabel("Longitude", fontsize=14)
             ax.set_ylabel("Latitude", fontsize=14)
             ax.grid(True, alpha=0.3)
@@ -472,7 +489,8 @@ class HSS:
             
             print(f" Görselleştirme tamamlandı:")
             print(f"   • HSS Alanları: {len(self.original_obstacles)}")
-            print(f"   • Buffer: {self.buffer_size*111325:.1f} metre")
+            print(f"   • HSS Buffer: {self.buffer_size*111325:.1f} metre")
+            print(f"   • Kenar Buffer: {self.edge_buffer_size*111325:.1f} metre")
             print(f"   • Outbound Route Points: {outbound_count}")
             print(f"   • Return Route Points: {return_count}")
             print(f"   • Mission Waypoints: {self.outbound_waypoint_count + self.return_waypoint_count + 2} (Takeoff + {self.outbound_waypoint_count} + {self.return_waypoint_count} + Landing)")
