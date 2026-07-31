@@ -4,7 +4,7 @@
 Çalışan bir PX4 SITL örneği (veya gerçek araç) gerektirir.
 
 Örnek:
-    python scripts/run_mission.py --field examples/field_erzurum.json
+    python scripts/run_mission.py --field examples/field_px4_sitl.json
 """
 
 import argparse

@@ -3,7 +3,7 @@
 
 Örnek:
     python scripts/plan_route.py
-    python scripts/plan_route.py --field examples/field_erzurum.json --out output
+    python scripts/plan_route.py --field examples/field_px4_sitl.json --out output
 """
 
 import argparse

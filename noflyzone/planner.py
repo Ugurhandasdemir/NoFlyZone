@@ -481,7 +481,35 @@ class HSS:
         print(f"✅ QGroundControl .plan dosyası oluşturuldu: {filename}")
         print(f"   • Toplam waypoint: {len(items)} (Takeoff + Route + Jump/RTL)")
 
-    def plan_route(self):
+    def plan_route(self, max_attempts=20):
+        """Rota planlar; başarısız denemeleri yeniden dener ve dosyaya yazar.
+
+        PRM rastgele örneklemeye dayandığı için tek bir deneme başarısız
+        olabilir. Böyle durumlarda örnekleme yenilenerek en fazla
+        `max_attempts` kez denenir.
+
+        Raises:
+            RuntimeError: verilen deneme sayısında rota bulunamazsa.
+        """
+        # Yasaklı bölgeler denemeler arasında büyümesin diye ilk hâli saklanır
+        # (deneme sırasında gidiş rotası da engel olarak eklenir).
+        base_obstacles = list(self.obstacles)
+
+        for attempt in range(1, max_attempts + 1):
+            self.obstacles = list(base_obstacles)
+            if self._plan_route_once():
+                break
+            print(f"Rota bulunamadı, yeniden deneniyor ({attempt}/{max_attempts})...")
+        else:
+            raise RuntimeError(
+                f"{max_attempts} denemede rota bulunamadı. Yasaklı bölgeler "
+                f"alanı tamamen kapatıyor olabilir; buffer_size değerini "
+                f"düşürmeyi deneyin.")
+
+        self._export_route()
+
+    def _plan_route_once(self):
+        """Tek bir planlama denemesi yapar. Başarılıysa True döner."""
         points = self.generate_random_points(300)
         points.append(self.start)
         self.prm_points_outbound = points[:]  # NEW: outbound PRM node listesi
@@ -509,12 +537,16 @@ class HSS:
                 self.smooth_flight_return_route = self.smooth_flight_path(self.return_route_start)
                 self.smooth_flight_path_with_obstacles(self.smooth_flight_return_route)
             else:
-                print("Dönüş rotası bulunamadı. Yeniden rota oluşturuluyor...")
-                os.execv(sys.executable, ['python'] + sys.argv)
+                print("Dönüş rotası bulunamadı.")
+                return False
         else:
-            print("Gidiş rotası bulunamadı. Yeniden rota oluşturuluyor...")
-            os.execv(sys.executable, ['python'] + sys.argv)
+            print("Gidiş rotası bulunamadı.")
+            return False
 
+        return True
+
+    def _export_route(self):
+        """Planlanan rotayı waypoint'lere indirger ve üç formatta yazar."""
         # Save routes - waypoint sistemi
         route_points = []
         
