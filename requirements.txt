@@ -1,0 +1,10 @@
+# Rota planlama (zorunlu)
+numpy>=1.24
+shapely>=2.0
+matplotlib>=3.7
+
+# B-Spline yumuşatma (opsiyonel; yoksa Chaikin'e düşer)
+geomdl>=5.3
+
+# PX4/MAVSDK görev yükleme (yalnız scripts/run_mission.py için)
+mavsdk>=1.4

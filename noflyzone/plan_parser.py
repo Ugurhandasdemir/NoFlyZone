@@ -1,3 +1,4 @@
+import argparse
 import json
 from datetime import datetime
 
@@ -59,12 +60,20 @@ def convert_json(plan_file, output_file):
             
         return converted_data
     
-if __name__ == "__main__": 
-    plan_file = "/home/ugo/Documents/Python/NoFlyZone-UAV-Routing-main/qgorundplan.plan"
-    output_file = "/home/ugo/Documents/Python/NoFlyZone-UAV-Routing-main/updated_deneme.json"
-    
+def main():
+    parser = argparse.ArgumentParser(
+        description="QGroundControl .plan dosyasını planlayıcının okuduğu JSON'a çevirir")
+    parser.add_argument("plan_file", help="Girdi .plan dosyası")
+    parser.add_argument("output_file", help="Çıktı .json dosyası")
+    args = parser.parse_args()
+
     try:
-        converted_data = convert_json(plan_file, output_file)
+        convert_json(args.plan_file, args.output_file)
+        print(f"Yazıldı: {args.output_file}")
     except Exception as e:
-        print(f"Hata: {e}")
+        raise SystemExit(f"Hata: {e}")
+
+
+if __name__ == "__main__":
+    main()
         

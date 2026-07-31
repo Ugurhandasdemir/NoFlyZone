@@ -1,38 +1,81 @@
-import matplotlib.pyplot as plt
-from shapely.geometry import Point, Polygon, LineString
-import numpy as np
-import os
-import sys
-import json
-import random
-import time
-import asyncio
-from mavsdk import System
+"""PRM + A* tabanlı, yasaklı bölgelerden kaçınan İHA rota planlayıcı.
 
-# NEW: geomdl (NURBS-Python) optional
+Uçuş alanı ve yasaklı bölgeler ya bir JSON dosyasından (QGroundControl .plan
+dosyasından `plan_parser` ile üretilen) ya da sınıf içindeki varsayılan
+koordinatlardan okunur. Üretilen rota JSON, QGC WPL 110 (.waypoints) ve
+QGroundControl .plan formatlarında dışa aktarılır.
+"""
+
+import json
+import os
+import random
+
+import matplotlib.pyplot as plt
+import numpy as np
+from shapely.geometry import Point, Polygon, LineString
+
 try:
     from geomdl import BSpline, knotvector
     _GEOMDL_AVAILABLE = True
 except Exception:
     _GEOMDL_AVAILABLE = False
 
-class HSS:
-    def __init__(self):
-        
-        print(" Simülasyondan başlangıç konumu alınıyor...")
-        # MAVSDK işlemleri için Dronemavsdkb kullan
+# Bir derece enlemin metre karşılığı; yarıçapları dereceye çevirmek için kullanılır.
+METERS_PER_DEGREE = 111325
 
-        # Format: (longitude, latitude) - 30_kasim.plan'dan polygon[0] noktası
-        self.start = (41.237865, 39.905759) #yüksel Uçurmadan önce elle gir
-        print(f" Simülasyondan alınan UAV konumu: {self.start}")
-        
-        # JSON dosyasından latitudes ve longitudes'ı çek
-        self.latitudes, self.longitudes = self.load_coordinates() #yüksel Uçurmadan önce elle gir
+# JSON verilmediğinde kullanılan varsayılan uçuş alanı (Erzurum / atolye.plan)
+DEFAULT_START = (41.2471321, 39.8996742)
+DEFAULT_LATITUDES = [
+    39.90151530131763,
+    39.901014805148336,
+    39.8995729982263,
+    39.89953867762098,
+]
+DEFAULT_LONGITUDES = [
+    41.24611835629963,
+    41.24849077129343,
+    41.24739658826587,
+    41.24678754148346,
+]
+DEFAULT_NO_FLY_ZONES = [
+    {"center": [39.900565600003375, 41.24740335727418], "radius": 20.345154794509376},
+]
+
+class HSS:
+    """Yasaklı bölgelerden kaçınan gidiş-dönüş rotası üretir.
+
+    Args:
+        json_file: `plan_parser` ile üretilmiş alan tanımı. None ise modül
+            içindeki varsayılan koordinatlar kullanılır.
+        start: (longitude, latitude) kalkış noktası. None ise JSON'daki ilk
+            polygon noktası, o da yoksa DEFAULT_START kullanılır.
+        output_dir: üretilen rota dosyalarının yazılacağı dizin.
+        buffer_size: yasaklı bölge yarıçapına eklenen emniyet payı (derece).
+    """
+
+    def __init__(self, json_file=None, start=None, output_dir="output",
+                 buffer_size=0.0001, edge_buffer_size=0.0):
+        self.json_file = json_file
+        self.output_dir = output_dir
+        os.makedirs(self.output_dir, exist_ok=True)
+
+        # JSON dosyasından ya da varsayılanlardan uçuş alanını yükle
+        self.latitudes, self.longitudes = self.load_coordinates()
         self.waypoints = list(zip(self.longitudes, self.latitudes))
         self.route_polygon = Polygon(self.waypoints)
-        self.buffer_size = 0.0001  # 0.0010'dan 0.0003'e düşürüldü
-        self.edge_buffer_size = 0.0002  # 0.0010'dan 0.0003'e düşürüldü                                 
-        self.original_obstacles = self.load_hss_coordinates() #yüksel Uçurmadan önce elle gir
+
+        # Kalkış noktası: parametre > alanın ilk köşesi > varsayılan
+        if start is not None:
+            self.start = start
+        elif self.waypoints:
+            self.start = self.waypoints[0]
+        else:
+            self.start = DEFAULT_START
+        print(f"Kalkış noktası: {self.start}")
+
+        self.buffer_size = buffer_size
+        self.edge_buffer_size = edge_buffer_size
+        self.original_obstacles = self.load_hss_coordinates()
         self.obstacles = [Point(ob["center"]).buffer(ob["radius"] + self.buffer_size) 
                          for ob in self.original_obstacles]
         self.waypoint_buffers = self.create_waypoint_buffers()
@@ -53,60 +96,51 @@ class HSS:
         self.outbound_waypoint_count = 25  # Gidiş için waypoint sayısı (50'den 25'e düşürüldü)
         self.return_waypoint_count = 25   # Dönüş için waypoint sayısı (50'den 25'e düşürüldü)
 
-    def load_coordinates(self): #yüksel değişken olarak atayacak sonrası sil
-        # 30_kasim.plan'dan polygon koordinatları - format: [lat, lon]
-        latitudes = [
-            39.90743446211029,
-            39.908519297055314,
-            39.903812693627394,
-            39.90383770025458
-        ]
-        longitudes = [
-            41.235577680920414,
-            41.239517912684846,
-            41.239963568353005,
-            41.23558501442406
-        ]   
+    def _read_json(self):
+        """Alan tanımı JSON'unu okur; dosya yoksa veya boşsa hata verir."""
+        if not os.path.exists(self.json_file):
+            raise FileNotFoundError(f"Alan tanımı bulunamadı: {self.json_file}")
+        if os.stat(self.json_file).st_size == 0:
+            raise ValueError(f"Alan tanımı boş: {self.json_file}")
+        with open(self.json_file, "r", encoding="utf-8") as f:
+            return json.load(f)
+
+    def load_coordinates(self):
+        """Uçuş alanı polygonunu döndürür: (latitudes, longitudes).
+
+        json_file verilmişse oradan, verilmemişse modül varsayılanlarından.
+        """
+        if self.json_file is None:
+            return list(DEFAULT_LATITUDES), list(DEFAULT_LONGITUDES)
+
+        data = self._read_json()
+        latitudes = data.get("latitudes", [])
+        longitudes = data.get("longitudes", [])
+        if not latitudes or not longitudes:
+            raise ValueError("JSON içinde 'latitudes' / 'longitudes' bulunamadı")
+        if len(latitudes) != len(longitudes):
+            raise ValueError("'latitudes' ve 'longitudes' uzunlukları eşit olmalı")
         return latitudes, longitudes
 
-    def load_hss_coordinates(self): #yüksel değişken olarak atayacak sonrası sil
-        # 30_kasim.plan'dan circle koordinatları - format: center = [lat, lon]
-        hss_points = [
-            {
-                "id": 0,
-                "hssEnlem": 39.90670385330196,
-                "hssBoylam": 41.23672551662699,
-                "hssYaricap": 57.50072897061456
-            },
-            {
-                "id": 1,
-                "hssEnlem": 39.90677256804243,
-                "hssBoylam": 41.23881568179772,
-                "hssYaricap": 59.54144015316878
-            },
-            {
-                "id": 2,
-                "hssEnlem": 39.90419953533366,
-                "hssBoylam": 41.239542263019075,
-                "hssYaricap": 89.27156750711586
-            },
-            {
-                "id": 3,
-                "hssEnlem": 39.905221781109724,
-                "hssBoylam": 41.236810836709225,
-                "hssYaricap": 41.11461859965696
-            }
+    def load_hss_coordinates(self):
+        """Yasaklı bölgeleri (longitude, latitude) merkez ve derece yarıçapla döndürür."""
+        if self.json_file is None:
+            hss_points = [
+                {"center": (z["center"][1], z["center"][0]), "radius": z["radius"]}
+                for z in DEFAULT_NO_FLY_ZONES
+            ]
+        else:
+            data = self._read_json()
+            hss_points = [
+                {"center": (z["hssBoylam"], z["hssEnlem"]), "radius": z["hssYaricap"]}
+                for z in data.get("hss_koordinat_bilgileri", [])
+            ]
+
+        # Metre cinsinden yarıçapı dereceye çevir
+        return [
+            {"center": z["center"], "radius": z["radius"] / METERS_PER_DEGREE}
+            for z in hss_points
         ]
-        original_obstacles = []
-        for point in hss_points:
-            obstacle = {
-                # Format: (longitude, latitude)
-                "center": (point['hssBoylam'], point['hssEnlem']),
-                "radius": point['hssYaricap'] / 111325,
-            }
-            original_obstacles.append(obstacle)
-                
-        return original_obstacles
 
     def create_waypoint_buffers(self):
         waypoint_lines = []
@@ -280,7 +314,7 @@ class HSS:
 
     def save_route_to_json(self, route, filename):
         directory = os.path.dirname(filename)
-        if not os.path.exists(directory):
+        if directory and not os.path.exists(directory):
             os.makedirs(directory)
         
         # Koordinat dönüşümü ekle
@@ -294,11 +328,158 @@ class HSS:
                 "Longitude": float(point["Longitude"])
             }
             converted_route.append(converted_point)
-        
+            
         with open(filename, 'w') as f:
             json.dump(converted_route, f, indent=2)
         
 
+    def save_route_to_plan(self, route, filename, altitude=100.0):
+        """
+        QGroundControl .plan formatında rota kaydeder.
+        HSS alanları ve harita sınırları dahil edilir.
+        """
+        directory = os.path.dirname(filename)
+        if directory and not os.path.exists(directory):
+            os.makedirs(directory)
+
+        # Harita sınırlarını polygon formatına çevir
+        polygon_coords = []
+        for lat, lon in zip(self.latitudes, self.longitudes):
+            polygon_coords.append([lat, lon])
+
+        # HSS alanlarını circle formatına çevir
+        circles_data = []
+        for ob in self.original_obstacles:
+            center_lon, center_lat = ob["center"]
+            radius_meters = ob["radius"] * 111325  # derece -> metre
+            circles_data.append({
+                "circle": {
+                    "center": [center_lat, center_lon],
+                    "radius": radius_meters
+                },
+                "inclusion": True,
+                "version": 1
+            })
+
+        # .plan dosyası için ana yapı
+        plan = {
+            "fileType": "Plan",
+            "geoFence": {
+                "circles": circles_data,
+                "polygons": [
+                    {
+                        "inclusion": True,
+                        "polygon": polygon_coords,
+                        "version": 1
+                    }
+                ],
+                "version": 2
+            },
+            "groundStation": "QGroundControl",
+            "mission": {
+                "cruiseSpeed": 15,
+                "firmwareType": 12,
+                "globalPlanAltitudeMode": 1,
+                "hoverSpeed": 5,
+                "items": [],
+                "plannedHomePosition": [],
+                "vehicleType": 1,
+                "version": 2
+            },
+            "rallyPoints": {
+                "points": [],
+                "version": 2
+            },
+            "version": 1
+        }
+
+        # Home pozisyonu ilk Outbound waypoint'i olarak ayarlanıyor
+        for point in route:
+            if point["Type"] == "Outbound":
+                plan["mission"]["plannedHomePosition"] = [
+                    point["Latitude"],
+                    point["Longitude"],
+                    0
+                ]
+                break
+        if not plan["mission"]["plannedHomePosition"]:
+            # Fallback: ilk nokta
+            plan["mission"]["plannedHomePosition"] = [
+                route[0]["Latitude"],
+                route[0]["Longitude"],
+                0
+            ]
+
+        items = []
+        doJumpId = 1
+
+        # TAKEOFF komutu (ilk Outbound noktasında)
+        for point in route:
+            if point["Type"] == "Outbound":
+                items.append({
+                    "AMSLAltAboveTerrain": None,
+                    "Altitude": altitude,
+                    "AltitudeMode": 1,
+                    "autoContinue": True,
+                    "command": 22,
+                    "doJumpId": doJumpId,
+                    "frame": 3,
+                    "params": [
+                        15, 0, 0, 0,
+                        point["Latitude"],
+                        point["Longitude"],
+                        altitude
+                    ],
+                    "type": "SimpleItem"
+                })
+                doJumpId += 1
+                break
+
+        # Outbound ve Return waypoint'leri
+        for point in route:
+            if point["Type"] not in ("Outbound", "Return"):
+                continue
+            items.append({
+                "AMSLAltAboveTerrain": None,
+                "Altitude": altitude,
+                "AltitudeMode": 1,
+                "autoContinue": True,
+                "command": 16,
+                "doJumpId": doJumpId,
+                "frame": 3,
+                "params": [
+                    0, 0, 0, None,
+                    point["Latitude"],
+                    point["Longitude"],
+                    altitude
+                ],
+                "type": "SimpleItem"
+            })
+            doJumpId += 1
+
+        # Jump tipli waypoint'i RTL (Return to Launch) olarak ekle
+        for point in route:
+            if point["Type"] == "Jump":
+                items.append({
+                    "autoContinue": True,
+                    "command": 177,  # MAV_CMD_DO_LAND_START or RTL
+                    "doJumpId": doJumpId,
+                    "frame": 2,
+                    "params": [
+                        1, 10, 0, 0, 0, 0, 0
+                    ],
+                    "type": "SimpleItem"
+                })
+                doJumpId += 1
+                break
+
+        plan["mission"]["items"] = items
+
+        with open(filename, "w") as f:
+            json.dump(plan, f, indent=2)
+
+        print(f"✅ QGroundControl .plan dosyası oluşturuldu: {filename}")
+        print(f"   • Toplam waypoint: {len(items)} (Takeoff + Route + Jump/RTL)")
 
     def plan_route(self):
         points = self.generate_random_points(300)
@@ -383,13 +564,14 @@ class HSS:
             "Longitude": self.start[0]
         })
         
-        # JSON formatında kaydet
-        json_path = '/home/ugo/Documents/Python/NoFlyZone/NoFlyZone-UAV-Routing-main (3rd copy)/smooth_route.json'
+        # Üç formatta birden dışa aktar
+        json_path = os.path.join(self.output_dir, "smooth_route.json")
+        waypoint_path = os.path.join(self.output_dir, "mission.waypoints")
+        plan_path = os.path.join(self.output_dir, "mission.plan")
+
         self.save_route_to_json(route_points, json_path)
-        
-        # QGC WPL 110 formatında kaydet
-        waypoint_path = '/home/ugo/Documents/Python/NoFlyZone/mission.waypoints'
-        self.save_route_to_waypoint(route_points, waypoint_path)
+        self.save_route_to_waypoint(route_points, waypoint_path)  # QGC WPL 110
+        self.save_route_to_plan(route_points, plan_path)          # QGroundControl .plan
         
         print(f" Route Planning Tamamlandı:")
         print(f"   • Outbound Waypoints: {self.outbound_waypoint_count}")
@@ -397,64 +579,59 @@ class HSS:
         print(f"   • Landing: 1")
         print(f"   • JSON'a kaydedilen: {len(route_points)} waypoint")
         print(f"   • QGC WPL 110'a kaydedilen: {len(route_points) + 2} waypoint (Home + Takeoff + Route)")
+        print(f"   • QGC .plan'a kaydedilen: {len(route_points)} waypoint (Takeoff + Route)")
         print(f"   📁 Dosyalar:")
         print(f"      - {json_path}")
         print(f"      - {waypoint_path}")
+        print(f"      - {plan_path}")
 
-
-    #async def execute_mission_async(self, altitude=100):
-    #    try:
-    #        print(" Mission Dronemavsdkb'ye delege ediliyor...")
-            
-            # HSS verilerini mavsdkb'ye aktar
-    #        self.mavsdk_handler.start = self.start
-    #        self.mavsdk_handler.original_obstacles = self.original_obstacles
-    #        self.mavsdk_handler.buffer_size = self.buffer_size
-    #        self.mavsdk_handler.longitudes = self.longitudes
-    #        self.mavsdk_handler.latitudes = self.latitudes
-    #        self.mavsdk_handler.smooth_flight_outbound_route = self.smooth_flight_outbound_route
-    #        self.mavsdk_handler.smooth_flight_return_route = self.smooth_flight_return_route
-            
-            # Mission'ı çalıştır
-    #        success = await self.mavsdk_handler.execute_mission_async(altitude=altitude)
-    #        return success
-            
-    #    except Exception as e:
-    #        print(f" Mission execution hatası: {str(e)}")
-    #        return False
-
-    def save_route_to_waypoint(self, route, filename):
+    def save_route_to_waypoint(self, route, filename, altitude=100.0):
         directory = os.path.dirname(filename)
-        if not os.path.exists(directory):
+        if directory and not os.path.exists(directory):
             os.makedirs(directory)
-        
+
         with open(filename, 'w') as f:
-            # QGC WPL 110 header
+            # QGC header
             f.write("QGC WPL 110\n")
-            
-            # Home position (index 0)
-            f.write(f"0\t1\t0\t16\t0\t0\t0\t0\t{route[0]['Latitude']:.8f}\t{route[0]['Longitude']:.8f}\t491.000000\t1\n")
-            
-            # Takeoff waypoint (index 1)
-            f.write(f"1\t0\t3\t22\t15.00000000\t0.00000000\t0.00000000\t0.00000000\t{route[0]['Latitude']:.8f}\t{route[0]['Longitude']:.8f}\t100.000000\t1\n")
-            
-            # Route waypoints
-            waypoint_index = 2
-            jump_target_index = 2  # Jump back to first route waypoint
-            
+
+            # =========================
+            # 0 - HOME (ilk waypoint)
+            # =========================
+            home_lat = route[0]["Latitude"]
+            home_lon = route[0]["Longitude"]
+
+            f.write(
+                f"0\t1\t0\t16\t0\t0\t0\t0\t"
+                f"{home_lat:.8f}\t{home_lon:.8f}\t491.000000\t1\n"
+            )
+
+            # =========================
+            # 1 - TAKEOFF
+            # =========================
+            f.write(
+                f"1\t0\t3\t22\t15.00000000\t0.00000000\t0.00000000\t0.00000000\t"
+                f"{home_lat:.8f}\t{home_lon:.8f}\t{altitude:.6f}\t1\n"
+            )
+
+            # =========================
+            # ROUTE WAYPOINTS
+            # =========================
+            wp_index = 2
             for point in route:
+                # Jump veya başka özel tipleri atla
                 if point["Type"] == "Jump":
-                    # Jump waypoint - Command 177 = MAV_CMD_DO_JUMP
-                    # param1: target waypoint, param2: repeat count (-1 = infinite)
-                    f.write(f"{waypoint_index}\t0\t3\t177\t{jump_target_index}\t-1\t0.00000000\t0.00000000\t{point['Latitude']:.8f}\t{point['Longitude']:.8f}\t100.000000\t1\n")
-                else:
-                    # Normal waypoint - Command 16 = MAV_CMD_NAV_WAYPOINT
-                    f.write(f"{waypoint_index}\t0\t3\t16\t0.00000000\t0.00000000\t0.00000000\t0.00000000\t{point['Latitude']:.8f}\t{point['Longitude']:.8f}\t100.000000\t1\n")
-                waypoint_index += 1
-        
-        print(f" ✅ QGC WPL 110 waypoint dosyası kaydedildi: {filename}")
-        print(f"    Toplam waypoint: {waypoint_index} (Home + Takeoff + {len(route)} route points)")
-        print(f"    🔄 Son komut: DO_JUMP - Waypoint #{jump_target_index}'e sonsuz döngü")
+                    continue
+
+                f.write(
+                    f"{wp_index}\t0\t3\t16\t"
+                    f"0.00000000\t0.00000000\t0.00000000\t0.00000000\t"
+                    f"{point['Latitude']:.8f}\t{point['Longitude']:.8f}\t"
+                    f"{altitude:.6f}\t1\n"
+                )
+                wp_index += 1
+
+        print(f"✅ ArduPlane QGC WPL 110 dosyası oluşturuldu: {filename}")
+        print(f"   • Toplam waypoint: {wp_index} (Home + Takeoff + Route)")
 
     def visualize_route(self):
         """Route görselleştirme - waypoint sistemi"""
@@ -599,45 +776,3 @@ class HSS:
         except Exception as e:
             print(f" Görselleştirme hatası: {str(e)}")
             print(" Görselleştirme olmadan devam ediliyor...")
-
-# Ana program
-async def main():
-    #json_file = '/home/ugo/Documents/Python/NoFlyZone-UAV-Routing-main/updated_deneme.json'
-    
-    print("100 Waypoint Fixed Wing UAV Mission Planner")
-    print("=" * 60)
-    
-    # HSS sınıfını başlat
-    hss = HSS()
-    
-    # Rota planla
-    print("Route planning başlatılıyor...")
-    hss.plan_route()
-    
-    # Görselleştirme göster
-    print("Route görselleştirme...")
-    hss.visualize_route()
-    
-    print("100 waypoint mission otomatik yükleniyor...")
-    print("=" * 60)
-    #success = await hss.execute_mission_async(altitude=100)
-    
-    #if success:
-    #    print(" 100 Waypoint Mission başarıyla tamamlandı!")
-    #    print("QGroundControl'da ~102 waypoint görmelisiniz")
-    #else:
-    #    print(" Mission başarısız!")
-    #    print(" QGroundControl'ı kontrol edin ve manuel mission moduna geçin")
-
-if __name__ == "__main__":
-    try:
-        asyncio.run(main())
-    except RuntimeError as e:
-        if "cannot be called from a running event loop" in str(e):
-            print(" Event loop çakışması tespit edildi, yeni loop oluşturuluyor...")
-            new_loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(new_loop)
-            new_loop.run_until_complete(main())
-            new_loop.close()
-        else:
-            raise e

@@ -1,11 +1,12 @@
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-env/
-venv/
+*.py[cod]
 .venv/
-.idea/
+venv/
 .vscode/
+.idea/
 .DS_Store
-*.log
+
+# Planlayıcı çıktıları
+output/
+*.waypoints
+smooth_route.json
